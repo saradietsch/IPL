@@ -225,13 +225,13 @@ using logical negation on a number. Do not add type evaluation to unary().
 
 DONE CHECKLIST
 
-[ ] Only term() and unary() changed; both TODO branches are complete.
-[ ] Multiplication still prints 12; acceptance prints 14 and 5.
-[ ] Grouping prints 20, the mixed chain prints 18, and their ASTs explain why.
-[ ] Unary cases print 4, 13, 3, true; !1 passes check but fails at runtime.
-[ ] I can explain factor() precedence, additive iteration and unary recursion.
-[ ] The solution-mode checker passes, including expected division rejection.
-[ ] I did not add division, string concatenation, if/for or general functions.
+[X] Only term() and unary() changed; both TODO branches are complete.
+[X] Multiplication still prints 12; acceptance prints 14 and 5.
+[X] Grouping prints 20, the mixed chain prints 18, and their ASTs explain why.
+[X] Unary cases print 4, 13, 3, true; !1 passes check but fails at runtime.
+[X] I can explain factor() precedence, additive iteration and unary recursion.
+[X] The solution-mode checker passes, including expected division rejection.
+[X] I did not add division, string concatenation, if/for or general functions.
 
 WHAT COMES NEXT
 
