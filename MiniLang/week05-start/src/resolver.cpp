@@ -60,12 +60,14 @@ private:
       return;
     }
 
-    if (auto *assignment =
-            std::get_if<AssignmentStatement>(&statement.node)) {
-      // TODO WEEK05: bind the target, resolve the value, then return.
-      throw CompileError(Phase::Resolve, source_.name(), assignment->name_span,
-                         "TODO WEEK05: bind assignment target and value");
+
+    // WEEK05: bind the target, resolve the value, then return.
+    if (auto *assignment = std::get_if<AssignmentStatement>(&statement.node)) {
+      assignment -> resolved_id = resolveName(assignment->name, assignment -> name_span);
+      resolveExpression(assignment->value);
+      return;
     }
+    // done
 
     if (auto *expression =
             std::get_if<ExpressionStatement>(&statement.node)) {
@@ -99,23 +101,46 @@ private:
 
   void define(const std::string &name) { scopes_.back().at(name).defined = true; }
 
+  // WEEK05: search scopes from inner to outer; reject undefined bindings.
   SymbolId resolveName(const std::string &name, const SourceSpan span) const {
-    // TODO WEEK05: search scopes from inner to outer; reject undefined bindings.
+    for(auto scope = scopes_.rbegin(); scope != scopes_.rend(); ++scope){ // rbegin = innermost scope
+      const auto thisbinding = scope->find(name);
+
+      if (thisbinding == scope->end()){
+        continue; // nothing found in this scope, keep looking outward
+      }
+      else{ // found in this scope
+
+        // defined is false: variable is declared but initializer is being resolved
+        if (!thisbinding->second.defined){
+          throw CompileError(Phase::Resolve, source_.name(), span,
+                             "cannot read variable '" + name + "' in its own initializer");
+        }
+
+        // defined is true: normal case, return the binding's id
+        return thisbinding->second.id;
+      }
+
+    }
+
+    // throw compile error
     throw CompileError(Phase::Resolve, source_.name(), span,
-                       "TODO WEEK05: implement name lookup for '" + name + "'");
+                       "unknown variable '" + name + "'");
   }
+  // done
 
   void resolveExpression(Expression &expression) {
-    if (std::holds_alternative<VariableExpression>(expression.node)) {
-      // TODO WEEK05: annotate this read with its declaration's existing ID.
-      throw CompileError(Phase::Resolve, source_.name(), expression.span,
-                         "TODO WEEK05: bind variable read");
+    // WEEK05: annotate this read with its declaration's existing ID.
+    if (auto *variable = std::get_if<VariableExpression>(&expression.node)) {
+      variable -> resolved_id = resolveName(variable->name, expression.span);
+      return;
     }
-    if (std::holds_alternative<GroupingExpression>(expression.node)) {
-      // TODO WEEK05: resolve the owned expression recursively.
-      throw CompileError(Phase::Resolve, source_.name(), expression.span,
-                         "TODO WEEK05: resolve grouped expression");
+    // WEEK05: resolve the owned expression recursively.
+    if (auto *grouping = std::get_if<GroupingExpression>(&expression.node)) {
+      resolveExpression(*grouping->expression);
+      return;
     }
+    // done
     // Literals need no name resolution and remain a working baseline.
   }
 
