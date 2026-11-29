@@ -234,12 +234,14 @@ private:
   }
 
   Expression term() {
-    auto left = factor();
-    if (check(TokenKind::Plus) || check(TokenKind::Minus)) {
-      // TODO WEEK07: Replace this guard with a loop building a left-associated
-      // binary expression. Read the right operand with factor().
-      throw CompileError(Phase::Parse, source_.name(), peek().span,
-                         "TODO WEEK07: implement addition and subtraction parsing");
+    auto left = factor();                                        
+    while (check(TokenKind::Plus) || check(TokenKind::Minus)) {  
+        Token opToken = advance();                              
+        BinaryOperator op = opToken.kind == TokenKind::Plus
+                                ? BinaryOperator::Add
+                                : BinaryOperator::Subtract;
+        auto right = factor();                                   
+        left = binaryExpression(std::move(left), op, std::move(right));  
     }
     return left;
   }
@@ -247,22 +249,27 @@ private:
   Expression factor() {
     auto left = unary();
     while (match(TokenKind::Star)) {
-      auto right = unary();
-      left = binaryExpression(std::move(left), BinaryOperator::Multiply,
-                              std::move(right));
+        auto right = unary();
+        left = binaryExpression(std::move(left), BinaryOperator::Multiply,
+                                std::move(right));
     }
     return left;
   }
 
   Expression unary() {
     if (check(TokenKind::Bang) || check(TokenKind::Minus)) {
-      // TODO WEEK07: consume the operator, recursively parse its operand,
-      // and return a unary node with the complete source span.
-      throw CompileError(Phase::Parse, source_.name(), peek().span,
-                         "TODO WEEK07: implement unary operator parsing");
+        Token opToken = advance();
+        UnaryOperator op = opToken.kind == TokenKind::Bang
+                               ? UnaryOperator::LogicalNot
+                               : UnaryOperator::Negate;
+        auto operand = unary();
+        const auto span = spanFrom(opToken.span, operand.span);
+        auto child = std::make_unique<Expression>(std::move(operand));
+        UnaryExpression unaryNode{op, std::move(child)};
+        return Expression{span, std::move(unaryNode)};
     }
     return primary();
-  }
+}
 
   Expression primary() {
     if (match(TokenKind::Number)) {
