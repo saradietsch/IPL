@@ -177,10 +177,17 @@ private:
   }
 
   void identifier() {
-    // TODO WEEK03: read the entire name, classify it, then add its token.
-    throw CompileError(Phase::Lex, source_.name(), source_.span(start_, 1),
-                       "TODO WEEK03: implement identifier scanning");
+    // WEEK03: read the entire name, classify it, then add its token.
+    while (isAsciiAlphaNumeric(peek())){ // peek gives '\0' at the end so this stops there
+      advance();
+    }
+
+    // whole name, including the first letter scanToken already consumed
+    const auto text = contents_.substr(start_, current_ - start_);
+
+    addToken(identifierKind(text)); // keyword or plain identifier
   }
+  // done
 
   void number() {
     while (isAsciiDigit(peek())) {

@@ -30,10 +30,15 @@ void emitFunctionSignature(std::ostringstream &output,
                            const FunctionDeclaration &function) {
   output << "mini::Value " << generatedFunctionName(function.resolved_id.value())
          << '(';
-  if (!function.parameters.empty()) {
-    // TODO WEEK09: emit comma-separated by-value parameter declarations.
-    throw CompileError(Phase::Codegen, "TODO WEEK09: implement parameter emission");
+  // WEEK09: emit comma-separated by-value parameter declarations.
+  for (std::size_t i = 0; i < function.parameters.size(); ++i){ // empty list just skips the loop
+    if (i > 0){
+      output << ", "; // comma before every parameter except the first
+    }
+    output << "[[maybe_unused]] mini::Value "
+           << generatedVariableName(function.parameters[i].resolved_id.value());
   }
+  // done
   output << ')';
 }
 
@@ -100,10 +105,13 @@ public:
 
   void emitStatement(const Statement &statement,
                      const std::size_t indentation = 2) {
-    if (std::holds_alternative<ReturnStatement>(statement.node)) {
-      // TODO WEEK09: emit the expression and a C++ return statement.
-      throw CompileError(Phase::Codegen, "TODO WEEK09: implement return emission");
+    // WEEK09: emit the expression and a C++ return statement.
+    if (const auto *returned = std::get_if<ReturnStatement>(&statement.node)) {
+      const auto value = emitExpression(returned->expression, indentation); // compute the value first
+      writeLine(indentation, "return " + value + ";");
+      return; // done with this node, not the mini function's return
     }
+    // done
 
     if (const auto *print = std::get_if<PrintStatement>(&statement.node)) {
       const auto value = emitExpression(print->expression, indentation);
@@ -209,10 +217,16 @@ private:
                              const std::size_t indentation) {
     if (const auto *call = std::get_if<CallExpression>(&expression.node)) {
       std::string arguments;
-      if (!call->arguments.empty()) {
-        // TODO WEEK09: emit argument temporaries from left to right.
-        throw CompileError(Phase::Codegen, "TODO WEEK09: implement argument emission");
+      // WEEK09: emit argument temporaries from left to right.
+      for (const auto &argument : call->arguments){
+        const auto value = emitExpression(argument, indentation); // computed before the call, in order
+
+        if (!arguments.empty()){
+          arguments += ", "; // comma only between names
+        }
+        arguments += value;
       }
+      // done
       return emitTemporary(generatedFunctionName(call->resolved_id.value()) +
                                "(" + arguments + ")",
                            indentation);
