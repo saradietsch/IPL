@@ -1,0 +1,6 @@
+fun main() {
+  var deadline = @2024-03-10;
+  print deadline + 7;
+  print deadline - @2024-03-01;
+  print deadline < @2024-04-01;
+}

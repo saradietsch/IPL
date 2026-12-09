@@ -1,0 +1,24 @@
+// Plan weekly study sessions before an exam.
+
+fun daysLeft(today, exam) {
+  return exam - today;
+}
+
+fun main() {
+  var today = @2024-12-20;
+  var exam = @2025-01-10;
+
+  print "days until the exam:";
+  print daysLeft(today, exam);
+
+  print "study sessions:";
+  var session = today;
+  for (var week = 1; week <= 3; week = week + 1) {
+    session = session + 7;
+    if (session < exam) {
+      print session;
+    } else {
+      print "too late, that is exam day";
+    }
+  }
+}

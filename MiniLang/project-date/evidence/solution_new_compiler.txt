@@ -1,0 +1,26 @@
+Mini stage 09: solution contract
+PASS includes errors with the specified phase, message and exit status.
+PASS baseline-check
+PASS baseline-run
+PASS acceptance-ast
+PASS acceptance-lower
+PASS acceptance-check
+PASS acceptance-cpp
+PASS acceptance-run
+PASS recursive-forward-call
+PASS return-from-loop-and-if
+PASS left-to-right-arguments
+PASS arity-is-still-checked
+PASS uncalled-body-is-emitted
+PASS parameterized-implicit-return
+PASS parameterized-signature-and-call
+PASS case1-core-ordinary-run
+PASS case2-date-ordinary-ast
+PASS case2-date-ordinary-run
+PASS case3-leap-boundary-run
+PASS case4-year-boundary-run
+PASS case5-invalid-date-check
+PASS case6-add-two-dates-check
+PASS case6-add-two-dates-run
+PASS: 22/22 checks match the solution contract.
+Use these results to check your work, then try an example of your own and explain its output.

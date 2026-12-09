@@ -1,0 +1,7 @@
+fun main() {
+  var day = @2024-12-30;
+  for (var i = 0; i < 3; i = i + 1) {
+    day = day + 1;
+    print day;
+  }
+}
