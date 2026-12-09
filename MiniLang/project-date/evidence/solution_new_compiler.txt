@@ -22,5 +22,6 @@ PASS case4-year-boundary-run
 PASS case5-invalid-date-check
 PASS case6-add-two-dates-check
 PASS case6-add-two-dates-run
-PASS: 22/22 checks match the solution contract.
+PASS extra-date-out-of-range-run
+PASS: 23/23 checks match the solution contract.
 Use these results to check your work, then try an example of your own and explain its output.

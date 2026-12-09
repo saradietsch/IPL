@@ -64,6 +64,7 @@ The year must be between 0001 and 9999, the month between 1 and 12, and the day 
 | `date == x`, `date != x` | bool | true only for the same day; a date never equals a number |
 | `print date` | | prints `YYYY-MM-DD` |
 | `date + date` | error | `operator '+' cannot add two dates` |
+| result before 0001-01-01 or after 9999-12-31 | error | `date out of range (0001-01-01 to 9999-12-31)`, the same range a literal may have |
 | `date * x`, `date < number`, `number - date`, … | error | the existing "must be number" errors |
 
 The unchanged rules are just as important: all number, string, boolean and nil behaviour is exactly as before, and the resolver, lowering and control flow did not change at all.
@@ -82,7 +83,7 @@ The resolver and lowering needed **no changes**. A date literal contains no name
 
 ## 3. Verification
 
-We kept all 14 original checks of the shared language and added eight checks over our six cases. All 22 pass (`evidence/solution_new_compiler.txt`). The original checks passing shows that the shared core still behaves correctly.
+We kept all 14 original checks of the shared language, added eight checks over our six cases, and one extra check for the date range. All 23 pass (`evidence/solution_new_compiler.txt`). Exactly what we changed compared with the supplied week 9 code is in `evidence/date_change.diff`. The original checks passing shows that the shared core still behaves correctly.
 
 | # | Kind | Program | Expected and actual result |
 |---|---|---|---|
@@ -93,7 +94,7 @@ We kept all 14 original checks of the shared language and added eight checks ove
 | 5 | error (compile) | `print @2023-02-29;` | exit 1: `2:9: lex: invalid date '2023-02-29'`; `check` already fails |
 | 6 | error (runtime) | `print @2024-01-01 + @2024-01-02;` | `check` passes (exit 0); `run` exits 1: `runtime: operator '+' cannot add two dates` |
 
-Cases 2–6 exercise the change directly. Running them on the unchanged week 9 compiler fails with `lex: unexpected character '@'`, which shows the feature is new. Beyond the six cases, we also tested by hand: `@2000-02-28 + 1` gives `2000-02-29` (a 400-year leap year), `@1900-02-28 + 1` gives `1900-03-01`, `@1969-12-31 + 1` gives `1970-01-01` (crossing day 0), and `date + 1.5` is rejected as not a whole number of days.
+Cases 2–6 exercise the change directly. Running them on the unchanged week 9 compiler fails with `lex: unexpected character '@'`, which shows the feature is new. Beyond the six cases, we also tested by hand: `@2000-02-28 + 1` gives `2000-02-29` (a 400-year leap year), `@1900-02-28 + 1` gives `1900-03-01`, `@1969-12-31 + 1` gives `1970-01-01` (crossing day 0), and `date + 1.5` is rejected as not a whole number of days. An extra check (`inputs/extra_out_of_range.mini`) shows `@9999-12-30 + 1` giving `9999-12-31`, and `@9999-12-31 + 1` giving the range error.
 
 ## 4. Detailed explanation: a valid execution (case 2)
 
@@ -138,7 +139,17 @@ Compare this with **case 6** (`@2024-01-01 + @2024-01-02`). Both dates are valid
 
 ## 6. Limitations
 - No time of day or time zones. There are no built-in functions to get today's date or to read a date's year, month or weekday.
-- A single `+` or `-` may move at most 3,000,000 days (about 8,000 years), to keep the day number safely in range. Results before year 1 are printed with a negative or zero year rather than rejected.
+- Dates are limited to the years 0001–9999. This is because a literal has four year digits, and arithmetic must stay inside the same range so every result can be written back as a literal. Going outside the range is a runtime error, `date out of range (0001-01-01 to 9999-12-31)`.
+
+## 7. Team contributions
+<!-- TODO: fill in who did what. Keep it honest and match the git history. -->
+
+| Team member | Contributions |
+|---|---|
+| Sara Dietsch | TODO |
+| Julia Durfee | TODO |
+
+Tools used: TODO (for example any AI assistance, if the course asks you to declare it)
 
 ## Appendix A: lexical and syntax changes
 ```
@@ -149,8 +160,9 @@ primary := number | string | "true" | "false" | "nil" | date
 ```
 
 ## Appendix B: test records
-- `checks/CASES.json`: all 22 checks with their expected output
-- `evidence/solution_new_compiler.txt`: checker result (22/22 PASS)
+- `checks/CASES.json`: all 23 checks with their expected output
+- `evidence/solution_new_compiler.txt`: checker result (23/23 PASS)
+- `evidence/date_change.diff`: every line we changed compared with the supplied week 9 code
 - `evidence/solution_report.json`: actual stdout, stderr and exit status of every check
 - `evidence/case2_trace.txt`, `evidence/case5_trace.txt`: phase-by-phase outputs used in sections 4 and 5
 

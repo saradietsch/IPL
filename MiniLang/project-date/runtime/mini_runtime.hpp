@@ -67,6 +67,16 @@ inline void civilFromDays(long long days, long long &year, int &month, int &day)
   year = year_of_era + era * 400 + (month <= 2 ? 1 : 0); // undo the march shift
 }
 
+// DATE: a date result must stay in the same range a literal may have,
+// 0001-01-01 to 9999-12-31, so every date can be written as @YYYY-MM-DD.
+inline Date checkedDate(const long long days) {
+  if (days < daysFromCivil(1, 1, 1) || days > daysFromCivil(9999, 12, 31)) {
+    throw RuntimeError("date out of range (0001-01-01 to 9999-12-31)");
+  }
+  return Date{days};
+}
+// done
+
 inline Date makeDate(const int year, const int month, const int day) {
   return Date{daysFromCivil(year, month, day)};
 }
@@ -76,8 +86,8 @@ inline long long requireWholeDays(const double number, const char *context) {
   if (number != std::floor(number) || !std::isfinite(number)) {
     throw RuntimeError(std::string(context) + " must be a whole number of days");
   }
-  if (std::fabs(number) > 3000000.0) { // about 8000 years, keeps the day number safe
-    throw RuntimeError(std::string(context) + " is too many days");
+  if (std::fabs(number) > 1e9) { // always out of range, and too big to convert safely
+    throw RuntimeError("date out of range (0001-01-01 to 9999-12-31)");
   }
   return static_cast<long long>(number);
 }
@@ -111,10 +121,10 @@ inline Value addValues(const Value &left, const Value &right) {
     throw RuntimeError("operator '+' cannot add two dates");
   }
   if (left_date != nullptr && right_number != nullptr) {
-    return Value{Date{left_date->days + requireWholeDays(*right_number, "right operand of '+'")}};
+    return Value{checkedDate(left_date->days + requireWholeDays(*right_number, "right operand of '+'"))};
   }
   if (left_number != nullptr && right_date != nullptr) {
-    return Value{Date{right_date->days + requireWholeDays(*left_number, "left operand of '+'")}};
+    return Value{checkedDate(right_date->days + requireWholeDays(*left_number, "left operand of '+'"))};
   }
   // done
 
@@ -128,7 +138,7 @@ inline Value subtractValues(const Value &left, const Value &right) {
       return Value{static_cast<double>(left_date->days - right_date->days)};
     }
     const double days = requireNumber(right, "right operand of '-'");
-    return Value{Date{left_date->days - requireWholeDays(days, "right operand of '-'")}};
+    return Value{checkedDate(left_date->days - requireWholeDays(days, "right operand of '-'"))};
   }
   // done
   const double left_number = requireNumber(left, "left operand of '-'");

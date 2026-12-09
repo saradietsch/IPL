@@ -1,0 +1,431 @@
+diff --git a/week09-start/src/ast.cpp b/project-date/src/ast.cpp
+index 69fadfc..b44b5e4 100644
+--- a/week09-start/src/ast.cpp
++++ b/project-date/src/ast.cpp
+@@ -71,6 +71,14 @@ void formatExpression(std::ostringstream &output, const Expression &expression)
+     output << "(nil)";
+     return;
+   }
++  // DATE: print a date literal as (date 2024-02-29)
++  if (const auto *date = std::get_if<DateExpression>(&expression.node)) {
++    output << "(date " << std::setfill('0') << std::setw(4) << date->year << '-'
++           << std::setw(2) << date->month << '-' << std::setw(2) << date->day
++           << std::setfill(' ') << ')';
++    return;
++  }
++  // done
+   if (const auto *variable =
+           std::get_if<VariableExpression>(&expression.node)) {
+     output << "(variable " << variable->name << ')';
+diff --git a/week09-start/src/ast.hpp b/project-date/src/ast.hpp
+index 093e7b7..d09f498 100644
+--- a/week09-start/src/ast.hpp
++++ b/project-date/src/ast.hpp
+@@ -35,6 +35,14 @@ struct BoolExpression {
+ 
+ struct NilExpression {};
+ 
++// DATE: a date literal, already checked by the lexer
++struct DateExpression {
++  int year;
++  int month;
++  int day;
++};
++// done
++
+ struct VariableExpression {
+   std::string name;
+   std::optional<SymbolId> resolved_id;
+@@ -88,7 +96,8 @@ struct Expression {
+   SourceSpan span;
+   std::variant<NumberExpression, StringExpression, BoolExpression,
+                NilExpression, VariableExpression, GroupingExpression,
+-               UnaryExpression, BinaryExpression, CallExpression>
++               UnaryExpression, BinaryExpression, CallExpression,
++               DateExpression> // DATE
+       node;
+ };
+ 
+diff --git a/week09-start/src/codegen.cpp b/project-date/src/codegen.cpp
+index 31a0cd5..695095d 100644
+--- a/week09-start/src/codegen.cpp
++++ b/project-date/src/codegen.cpp
+@@ -254,6 +254,15 @@ private:
+                            indentation);
+     }
+ 
++    // DATE: build the date value at runtime from year, month and day
++    if (const auto *date = std::get_if<DateExpression>(&expression.node)) {
++      return emitTemporary("mini::Value{mini::makeDate(" + std::to_string(date->year) +
++                               ", " + std::to_string(date->month) + ", " +
++                               std::to_string(date->day) + ")}",
++                           indentation);
++    }
++    // done
++
+     if (std::holds_alternative<NilExpression>(expression.node)) {
+       const auto result = nextTemporary();
+       writeLine(indentation, "const mini::Value " + result + "{};");
+diff --git a/week09-start/src/lexer.cpp b/project-date/src/lexer.cpp
+index 2e3c56b..29bcb74 100644
+--- a/week09-start/src/lexer.cpp
++++ b/project-date/src/lexer.cpp
+@@ -45,6 +45,21 @@ constexpr std::array<Keyword, 12> keywords{{
+     {"and", TokenKind::And},       {"or", TokenKind::Or},
+ }};
+ 
++// DATE: calendar rules used to check a date literal while lexing.
++bool isLeapYear(const int year) noexcept {
++  // every 4th year is a leap year, except centuries, except every 400th year
++  return (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
++}
++
++int daysInMonth(const int year, const int month) noexcept {
++  constexpr std::array<int, 12> days{{31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31}};
++  if (month == 2 && isLeapYear(year)){
++    return 29; // february has an extra day in a leap year
++  }
++  return days[month - 1];
++}
++// done
++
+ TokenKind identifierKind(const std::string_view text) noexcept {
+   for (const auto &keyword : keywords) {
+     if (text == keyword.text) {
+@@ -158,6 +173,9 @@ private:
+     case '"':
+       string();
+       return;
++    case '@':
++      date(); // DATE: date literal like @2024-02-29
++      return;
+     case ' ':
+     case '\t':
+     case '\r':
+@@ -210,6 +228,55 @@ private:
+     addToken(TokenKind::Number, value);
+   }
+ 
++  // DATE: read @YYYY-MM-DD, check that the date exists, then add its token.
++  int readDigits(const int count) {
++    int value = 0;
++    for (int i = 0; i < count; ++i){
++      if (!isAsciiDigit(peek())){
++        badDateShape(); // too few digits in this part
++      }
++      value = value * 10 + (advance() - '0');
++    }
++    return value;
++  }
++
++  [[noreturn]] void badDateShape() const {
++    throw CompileError(Phase::Lex, source_.name(),
++                       source_.span(start_, current_ - start_),
++                       "date literal must look like @YYYY-MM-DD");
++  }
++
++  void date() {
++    // '@' was already consumed by scanToken, so start with the year
++    const int year = readDigits(4);
++    if (!match('-')){
++      badDateShape();
++    }
++    const int month = readDigits(2);
++    if (!match('-')){
++      badDateShape();
++    }
++    const int day = readDigits(2);
++
++    if (isAsciiAlphaNumeric(peek())){
++      badDateShape(); // something like @2024-01-011 is not a date
++    }
++
++    // the shape is right, now check the calendar
++    const bool exists = year >= 1 && month >= 1 && month <= 12 &&
++                        day >= 1 && day <= daysInMonth(year, month);
++    if (!exists){
++      // text without the '@', e.g. 2023-02-29
++      const std::string text(contents_.substr(start_ + 1, current_ - start_ - 1));
++      throw CompileError(Phase::Lex, source_.name(),
++                         source_.span(start_, current_ - start_),
++                         "invalid date '" + text + "'");
++    }
++
++    addToken(TokenKind::Date, DateLiteral{year, month, day});
++  }
++  // done
++
+   void string() {
+     while (!atEnd() && peek() != '"' && peek() != '\r' && peek() != '\n') {
+       if (peek() == '\\') {
+diff --git a/week09-start/src/parser.cpp b/project-date/src/parser.cpp
+index 330dd54..3ba8cea 100644
+--- a/week09-start/src/parser.cpp
++++ b/project-date/src/parser.cpp
+@@ -369,6 +369,14 @@ private:
+                         StringExpression{std::get<std::string>(token.literal)}};
+     }
+ 
++    // DATE: date literal becomes a DateExpression
++    if (match(TokenKind::Date)) {
++      const auto &token = previous();
++      const auto &date = std::get<DateLiteral>(token.literal);
++      return Expression{token.span, DateExpression{date.year, date.month, date.day}};
++    }
++    // done
++
+     if (match(TokenKind::True)) {
+       return Expression{previous().span, BoolExpression{true}};
+     }
+diff --git a/week09-start/src/token.cpp b/project-date/src/token.cpp
+index 2b1d19f..45a37d0 100644
+--- a/week09-start/src/token.cpp
++++ b/project-date/src/token.cpp
+@@ -62,6 +62,8 @@ std::string_view tokenKindName(const TokenKind kind) noexcept {
+     return "NUMBER";
+   case TokenKind::String:
+     return "STRING";
++  case TokenKind::Date:
++    return "DATE"; // DATE
+   case TokenKind::Fun:
+     return "FUN";
+   case TokenKind::Var:
+@@ -101,6 +103,11 @@ void writeToken(std::ostream &output, const Token &token) {
+     output << " = " << formatNumberForDisplay(*number);
+   } else if (const auto *string = std::get_if<std::string>(&token.literal)) {
+     output << " = " << std::quoted(*string);
++  } else if (const auto *date = std::get_if<DateLiteral>(&token.literal)) {
++    // DATE: show the checked date as year-month-day
++    output << " = " << std::setfill('0') << std::setw(4) << date->year << '-'
++           << std::setw(2) << date->month << '-' << std::setw(2) << date->day
++           << std::setfill(' ');
+   }
+ }
+ 
+diff --git a/week09-start/src/token.hpp b/project-date/src/token.hpp
+index 9e3c0df..30c3009 100644
+--- a/week09-start/src/token.hpp
++++ b/project-date/src/token.hpp
+@@ -37,6 +37,7 @@ enum class TokenKind {
+   Identifier,
+   Number,
+   String,
++  Date, // DATE: date literal like @2024-02-29
+   Fun,
+   Var,
+   Return,
+@@ -52,7 +53,15 @@ enum class TokenKind {
+   EndOfFile,
+ };
+ 
+-using TokenLiteral = std::variant<std::monostate, double, std::string>;
++// DATE: year, month and day of a date literal (already checked by the lexer)
++struct DateLiteral {
++  int year;
++  int month;
++  int day;
++};
++// done
++
++using TokenLiteral = std::variant<std::monostate, double, std::string, DateLiteral>;
+ 
+ struct Token {
+   TokenKind kind;
+diff --git a/week09-start/runtime/mini_runtime.hpp b/project-date/runtime/mini_runtime.hpp
+index d2d56fa..a0ad4b7 100644
+--- a/week09-start/runtime/mini_runtime.hpp
++++ b/project-date/runtime/mini_runtime.hpp
+@@ -7,6 +7,8 @@
+ 
+ #pragma once
+ 
++#include <cmath>
++#include <iomanip>
+ #include <iostream>
+ #include <locale>
+ #include <sstream>
+@@ -16,13 +18,81 @@
+ 
+ namespace mini {
+ 
+-using Value = std::variant<std::monostate, double, bool, std::string>;
++// DATE: a date is stored as a day number: days since 1970-01-01.
++// That makes date + days and date - date plain integer arithmetic.
++struct Date {
++  long long days;
++};
++
++inline bool operator==(const Date &left, const Date &right) {
++  return left.days == right.days;
++}
++inline bool operator!=(const Date &left, const Date &right) {
++  return !(left == right);
++}
++// done
++
++using Value = std::variant<std::monostate, double, bool, std::string, Date>;
+ 
+ class RuntimeError final : public std::runtime_error {
+ public:
+   using std::runtime_error::runtime_error;
+ };
+ 
++// DATE: convert between year-month-day and a day number.
++// Uses Howard Hinnant's civil calendar algorithm: shift the year so it starts
++// in March, so the leap day (Feb 29) is the last day of the shifted year.
++inline long long daysFromCivil(long long year, const int month, const int day) {
++  year -= month <= 2 ? 1 : 0;                      // jan and feb count as the previous year
++  const long long era = (year >= 0 ? year : year - 399) / 400; // 400-year cycles
++  const long long year_of_era = year - era * 400;              // 0..399
++  const long long day_of_year =
++      (153 * (month + (month > 2 ? -3 : 9)) + 2) / 5 + day - 1; // 0..365, march = 0
++  const long long day_of_era =
++      year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + day_of_year;
++  return era * 146097 + day_of_era - 719468; // 719468 days from 0000-03-01 to 1970-01-01
++}
++
++inline void civilFromDays(long long days, long long &year, int &month, int &day) {
++  days += 719468;
++  const long long era = (days >= 0 ? days : days - 146096) / 146097;
++  const long long day_of_era = days - era * 146097;                       // 0..146096
++  const long long year_of_era =
++      (day_of_era - day_of_era / 1460 + day_of_era / 36524 - day_of_era / 146096) / 365;
++  const long long day_of_year =
++      day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
++  const long long shifted_month = (5 * day_of_year + 2) / 153;           // 0..11, march = 0
++  day = static_cast<int>(day_of_year - (153 * shifted_month + 2) / 5 + 1);
++  month = static_cast<int>(shifted_month < 10 ? shifted_month + 3 : shifted_month - 9);
++  year = year_of_era + era * 400 + (month <= 2 ? 1 : 0); // undo the march shift
++}
++
++// DATE: a date result must stay in the same range a literal may have,
++// 0001-01-01 to 9999-12-31, so every date can be written as @YYYY-MM-DD.
++inline Date checkedDate(const long long days) {
++  if (days < daysFromCivil(1, 1, 1) || days > daysFromCivil(9999, 12, 31)) {
++    throw RuntimeError("date out of range (0001-01-01 to 9999-12-31)");
++  }
++  return Date{days};
++}
++// done
++
++inline Date makeDate(const int year, const int month, const int day) {
++  return Date{daysFromCivil(year, month, day)};
++}
++
++// a number of days added to a date must be a whole number
++inline long long requireWholeDays(const double number, const char *context) {
++  if (number != std::floor(number) || !std::isfinite(number)) {
++    throw RuntimeError(std::string(context) + " must be a whole number of days");
++  }
++  if (std::fabs(number) > 1e9) { // always out of range, and too big to convert safely
++    throw RuntimeError("date out of range (0001-01-01 to 9999-12-31)");
++  }
++  return static_cast<long long>(number);
++}
++// done
++
+ inline double requireNumber(const Value &value, const char *context) {
+   if (const auto *number = std::get_if<double>(&value)) {
+     return *number;
+@@ -44,10 +114,33 @@ inline Value addValues(const Value &left, const Value &right) {
+     return Value{*left_number + *right_number};
+   }
+ 
++  // DATE: date + days or days + date gives a new date
++  const auto *left_date = std::get_if<Date>(&left);
++  const auto *right_date = std::get_if<Date>(&right);
++  if (left_date != nullptr && right_date != nullptr) {
++    throw RuntimeError("operator '+' cannot add two dates");
++  }
++  if (left_date != nullptr && right_number != nullptr) {
++    return Value{checkedDate(left_date->days + requireWholeDays(*right_number, "right operand of '+'"))};
++  }
++  if (left_number != nullptr && right_date != nullptr) {
++    return Value{checkedDate(right_date->days + requireWholeDays(*left_number, "left operand of '+'"))};
++  }
++  // done
++
+   throw RuntimeError("operator '+' expects two numbers");
+ }
+ 
+ inline Value subtractValues(const Value &left, const Value &right) {
++  // DATE: date - date gives the days between them, date - days gives a date
++  if (const auto *left_date = std::get_if<Date>(&left)) {
++    if (const auto *right_date = std::get_if<Date>(&right)) {
++      return Value{static_cast<double>(left_date->days - right_date->days)};
++    }
++    const double days = requireNumber(right, "right operand of '-'");
++    return Value{checkedDate(left_date->days - requireWholeDays(days, "right operand of '-'"))};
++  }
++  // done
+   const double left_number = requireNumber(left, "left operand of '-'");
+   const double right_number = requireNumber(right, "right operand of '-'");
+   return Value{left_number - right_number};
+@@ -68,24 +161,48 @@ inline Value logicalNotValue(const Value &value) {
+ }
+ 
+ inline Value lessValues(const Value &left, const Value &right) {
++  // DATE: two dates compare by day number, the earlier date is smaller
++  const auto *left_date = std::get_if<Date>(&left);
++  const auto *right_date = std::get_if<Date>(&right);
++  if (left_date != nullptr && right_date != nullptr) {
++    return Value{left_date->days < right_date->days};
++  }
+   const double left_number = requireNumber(left, "left operand of '<'");
+   const double right_number = requireNumber(right, "right operand of '<'");
+   return Value{left_number < right_number};
+ }
+ 
+ inline Value lessEqualValues(const Value &left, const Value &right) {
++  // DATE: two dates compare by day number, the earlier date is smaller
++  const auto *left_date = std::get_if<Date>(&left);
++  const auto *right_date = std::get_if<Date>(&right);
++  if (left_date != nullptr && right_date != nullptr) {
++    return Value{left_date->days <= right_date->days};
++  }
+   const double left_number = requireNumber(left, "left operand of '<='");
+   const double right_number = requireNumber(right, "right operand of '<='");
+   return Value{left_number <= right_number};
+ }
+ 
+ inline Value greaterValues(const Value &left, const Value &right) {
++  // DATE: two dates compare by day number, the earlier date is smaller
++  const auto *left_date = std::get_if<Date>(&left);
++  const auto *right_date = std::get_if<Date>(&right);
++  if (left_date != nullptr && right_date != nullptr) {
++    return Value{left_date->days > right_date->days};
++  }
+   const double left_number = requireNumber(left, "left operand of '>'");
+   const double right_number = requireNumber(right, "right operand of '>'");
+   return Value{left_number > right_number};
+ }
+ 
+ inline Value greaterEqualValues(const Value &left, const Value &right) {
++  // DATE: two dates compare by day number, the earlier date is smaller
++  const auto *left_date = std::get_if<Date>(&left);
++  const auto *right_date = std::get_if<Date>(&right);
++  if (left_date != nullptr && right_date != nullptr) {
++    return Value{left_date->days >= right_date->days};
++  }
+   const double left_number = requireNumber(left, "left operand of '>='");
+   const double right_number = requireNumber(right, "right operand of '>='");
+   return Value{left_number >= right_number};
+@@ -112,6 +229,18 @@ inline std::string formatValueForOutput(const Value &value) {
+   if (const auto *string = std::get_if<std::string>(&value)) {
+     return *string;
+   }
++  // DATE: print a date as YYYY-MM-DD
++  if (const auto *date = std::get_if<Date>(&value)) {
++    long long year = 0;
++    int month = 0;
++    int day = 0;
++    civilFromDays(date->days, year, month, day);
++    std::ostringstream output;
++    output << std::setfill('0') << std::setw(4) << year << '-' << std::setw(2)
++           << month << '-' << std::setw(2) << day;
++    return output.str();
++  }
++  // done
+   return "nil";
+ }
+ 

@@ -62,6 +62,7 @@
   - `==` / `!=` → true only for the same day; a date never equals a number
   - `print` shows `YYYY-MM-DD`
   - `date + date` → error `operator '+' cannot add two dates`
+  - result before 0001-01-01 or after 9999-12-31 → error `date out of range (0001-01-01 to 9999-12-31)`. It's the same range a literal allows, so the literal rule and the arithmetic rule agree.
   - `date * x`, `date < number`, `number - date` → the existing "must be number" errors
 - Unchanged: everything about numbers, strings, bools, nil, scoping and control flow.
 
@@ -74,7 +75,8 @@
 - Resolver and lowering: **no changes**. A date contains no names, and both phases already let literals pass through. This shows the change fits the existing design.
 
 ## 3. Verification
-- Kept the 14 original checks and added 8 for our six cases. All 22 pass (`evidence/solution_new_compiler.txt`).
+- Kept the 14 original checks, added 8 for our six cases and 1 extra for the date range. All 23 pass (`evidence/solution_new_compiler.txt`).
+- Exactly what we changed compared with week 9 is in `evidence/date_change.diff` (8 files, about 250 lines).
 - The original 14 passing shows the shared core still works.
 - Six cases:
   1. ordinary, core: recursive factorial in a loop → `1 2 6 24 120`, the same as before the change
@@ -118,7 +120,7 @@ Full output is in `evidence/case5_trace.txt`.
 
 ## 6. Limitations
 - No time of day, no time zones, no built-ins for today's date or for the year, month or weekday.
-- One `+` or `-` can move at most 3,000,000 days (about 8,000 years). Results before year 1 print with a zero or negative year instead of being rejected.
+- Dates only go from 0001-01-01 to 9999-12-31. Literals have four year digits, and arithmetic stays in the same range so every result can be written as a literal. Leaving the range is a runtime error: `date out of range`.
 
 ## Appendices
 - A: grammar (`token`, `date`, the updated `primary` rule)
@@ -129,7 +131,7 @@ Full output is in `evidence/case5_trace.txt`.
 - Put `C:\msys64\ucrt64\bin` on PATH (needed on Windows, otherwise exit code 3221225785).
 - Build: `cmake -S . -B build -G Ninja`, then `cmake --build build`
 - Run: `./build/minic.exe run <file>`. Other commands: `tokens`, `ast`, `lower`, `check`, `cpp`.
-- Test: `python CHECK_PROJECT.py --mode solution --compiler ./build/minic.exe` → 22/22
+- Test: `python CHECK_PROJECT.py --mode solution --compiler ./build/minic.exe` → 23/23
 - If the checker says "changed fixture", the `.mini` files have CRLF line endings. Convert them to LF.
 
 ## Example program: `examples/study_plan.mini`

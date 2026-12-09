@@ -44,7 +44,7 @@ print start < @2024-03-01; // true
 ```powershell
 python CHECK_PROJECT.py --mode solution --compiler ./build/minic.exe
 ```
-Expected: `PASS: 22/22 checks match the solution contract.` These are the 14 original week 9 checks (regression of the shared core) and 8 checks over our six cases `inputs/case1…case6`.
+Expected: `PASS: 23/23 checks match the solution contract.` These are the 14 original week 9 checks (regression of the shared core), 8 checks over our six cases `inputs/case1…case6`, and 1 extra check for the date range (`inputs/extra_out_of_range.mini`).
 
 To save a detailed report:
 ```powershell
@@ -55,7 +55,8 @@ python CHECK_PROJECT.py --mode solution --compiler ./build/minic.exe --json-repo
 
 ## Evidence
 `evidence/` holds the saved outputs used in the report:
-- `solution_new_compiler.txt`: the checker output (22/22)
+- `solution_new_compiler.txt`: the checker output (23/23)
+- `date_change.diff`: every line changed compared with the supplied week 9 code
 - `solution_report.json`: the same run with full stdout and stderr of each check
 - `case2_trace.txt`: tokens, ast, lower, cpp and run for case 2, plus the unchanged week 9 compiler rejecting it
 - `case5_trace.txt`: the lexer rejecting case 5

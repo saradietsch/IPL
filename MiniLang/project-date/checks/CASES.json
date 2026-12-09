@@ -16,7 +16,8 @@
     "case3_leap_boundary.mini": "5a927729338511ef07ff9a2d9049324400de932070a741bd77d2d9df9506f81d",
     "case4_year_boundary.mini": "f794d13387e7bc3c1d43701c48d8e2e90d3d975ef9a9e2e27f99d43e546e79c4",
     "case5_invalid_date.mini": "26d09801e0b53d8e11bc08046492d60fae061f331407a785218f576c875b00ab",
-    "case6_add_two_dates.mini": "16f2fe1e59268703a9b08c9cfe09399f83aa28e54f4e92d43af311bfafb58df1"
+    "case6_add_two_dates.mini": "16f2fe1e59268703a9b08c9cfe09399f83aa28e54f4e92d43af311bfafb58df1",
+    "extra_out_of_range.mini": "90e17ee2e79eba4daaba6ce8febd0c8e4ab62ceabf2dbc6b7c5da47ffa628f3d"
   },
   "checks": [
     {
@@ -388,6 +389,25 @@
         "stdout": "",
         "stderr_contains": [
           "runtime: operator '+' cannot add two dates"
+        ]
+      }
+    },
+    {
+      "id": "extra-date-out-of-range-run",
+      "file": "extra_out_of_range.mini",
+      "command": "run",
+      "start": {
+        "exit": 1,
+        "stdout": "",
+        "stderr_contains": [
+          ":2:9: lex: unexpected character '@'"
+        ]
+      },
+      "solution": {
+        "exit": 1,
+        "stdout": "9999-12-31\n",
+        "stderr_contains": [
+          "runtime: date out of range (0001-01-01 to 9999-12-31)"
         ]
       }
     }
