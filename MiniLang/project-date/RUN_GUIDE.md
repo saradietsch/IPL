@@ -44,7 +44,7 @@ print start < @2024-03-01; // true
 ```powershell
 python CHECK_PROJECT.py --mode solution --compiler ./build/minic.exe
 ```
-Expected: `PASS: 23/23 checks match the solution contract.` These are the 14 original week 9 checks (regression of the shared core), 8 checks over our six cases `inputs/case1…case6`, and 1 extra check for the date range (`inputs/extra_out_of_range.mini`).
+Expected: `PASS: 25/25 checks match the solution contract.` These are the 14 original week 9 checks (regression of the shared core), 7 checks over our six test cases `inputs/case1…case6` (cases 1, 3, 5 use only the core language; 2, 4, 6 use dates), and 4 extra date checks (`inputs/extra_*.mini`: year end, adding two dates, out of range).
 
 To save a detailed report:
 ```powershell
@@ -54,9 +54,10 @@ python CHECK_PROJECT.py --mode solution --compiler ./build/minic.exe --json-repo
 **Note:** the checker compares input files byte for byte. If git converts the `.mini` files to Windows line endings (CRLF), it stops with "changed fixture". Convert them back to LF (in VS Code: click "CRLF" in the status bar, choose LF, save), or run `git config core.autocrlf false` before cloning.
 
 ## Evidence
-`evidence/` holds the saved outputs used in the report:
-- `solution_new_compiler.txt`: the checker output (23/23)
+`evidence/` holds saved outputs from our test runs:
+- `solution_new_compiler.txt`: the checker output (25/25)
 - `date_change.diff`: every line changed compared with the supplied week 9 code
 - `solution_report.json`: the same run with full stdout and stderr of each check
 - `case2_trace.txt`: tokens, ast, lower, cpp and run for case 2, plus the unchanged week 9 compiler rejecting it
-- `case5_trace.txt`: the lexer rejecting case 5
+- `case6_trace.txt`: the lexer rejecting case 6
+- `core_cases_old_vs_new.txt`: core cases 1, 3, 5 on the week 9 compiler and on ours, with identical output

@@ -1,0 +1,28 @@
+$ minic run inputs/case1_core_ordinary.mini    # week 9 compiler (before the change)
+fail
+pass
+pass
+[exit 0]
+
+$ minic run inputs/case1_core_ordinary.mini    # date compiler (after the change)
+fail
+pass
+pass
+[exit 0]
+
+$ minic run inputs/case3_core_boundary.mini    # week 9 compiler (before the change)
+done
+[exit 0]
+
+$ minic run inputs/case3_core_boundary.mini    # date compiler (after the change)
+done
+[exit 0]
+
+$ minic check inputs/case5_core_error.mini    # week 9 compiler (before the change)
+inputs/case5_core_error.mini:3:9: resolve: unknown variable 'totl'
+[exit 1]
+
+$ minic check inputs/case5_core_error.mini    # date compiler (after the change)
+inputs/case5_core_error.mini:3:9: resolve: unknown variable 'totl'
+[exit 1]
+

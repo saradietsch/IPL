@@ -18,9 +18,8 @@ Impossible dates such as `@2023-02-29` are rejected by the compiler. Wrong combi
 | What | Where |
 |---|---|
 | Project (source, tests, evidence) | [MiniLang/project-date/](MiniLang/project-date/) |
-| Report | [MiniLang/project-date/REPORT.md](MiniLang/project-date/REPORT.md) |
 | Run guide (full details) | [MiniLang/project-date/RUN_GUIDE.md](MiniLang/project-date/RUN_GUIDE.md) |
-| Test cases | [MiniLang/project-date/inputs/](MiniLang/project-date/inputs/) (`case1`–`case6`, `extra_out_of_range`) |
+| Test cases | [MiniLang/project-date/inputs/](MiniLang/project-date/inputs/) (`case1`–`case6`: 3 core, 3 date; plus `extra_*` date checks) |
 | Expected test results | [MiniLang/project-date/checks/CASES.json](MiniLang/project-date/checks/CASES.json) |
 | Test output and traces | [MiniLang/project-date/evidence/](MiniLang/project-date/evidence/) |
 | Our changes compared with the supplied week 9 code | [MiniLang/project-date/evidence/date_change.diff](MiniLang/project-date/evidence/date_change.diff) |
@@ -54,11 +53,4 @@ Other commands: `tokens`, `ast`, `lower`, `check`, `cpp`. See the run guide for 
 ```powershell
 python CHECK_PROJECT.py --mode solution --compiler ./build/minic.exe
 ```
-Expected: `PASS: 23/23`. This is 14 original checks showing the shared core still works, 8 checks for our six cases, and 1 extra range check. If the runner says "changed fixture", git has converted the `.mini` files to CRLF line endings. See the run guide.
-
-## Team
-<!-- TODO: fill in -->
-| Member | Contributions |
-|---|---|
-| Sara Dietsch | TODO |
-| Julia Durfee | TODO |
+Expected: `PASS: 25/25`. This is 14 original checks showing the shared core still works, 7 checks for our six test cases, and 4 extra date checks. If the runner says "changed fixture", git has converted the `.mini` files to CRLF line endings. See the run guide.

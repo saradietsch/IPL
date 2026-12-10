@@ -1,8 +1,0 @@
-$ minic tokens inputs/case5_invalid_date.mini
-inputs/case5_invalid_date.mini:2:9: lex: invalid date '2023-02-29'
-[exit 1]
-
-$ minic check inputs/case5_invalid_date.mini
-inputs/case5_invalid_date.mini:2:9: lex: invalid date '2023-02-29'
-[exit 1]
-

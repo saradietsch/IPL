@@ -1,0 +1,6 @@
+fun main() {
+  for (var i = 5; i < 5; i = i + 1) {
+    print i;
+  }
+  print "done";
+}

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "week": 9,
-  "acceptance_description": "Complete parameter declarations, left-to-right argument emission and explicit return emission. Nullary calls retain the baseline 7 then nil. Parameterized implicit return prints 8 then nil; explicit return prints only 12; recursion prints 6; nested return leaves the function; argument effects remain left-to-right. The untouched start first rejects parameter declarations while emitting prototypes, before call or return TODOs in those programs. An uncalled nullary function with return still reaches the return TODO. PROJECT: six date-type cases follow; 'start' describes the unchanged week 9 compiler, 'solution' the compiler with the date type.",
+  "acceptance_description": "Complete parameter declarations, left-to-right argument emission and explicit return emission. Nullary calls retain the baseline 7 then nil. Parameterized implicit return prints 8 then nil; explicit return prints only 12; recursion prints 6; nested return leaves the function; argument effects remain left-to-right. The untouched start first rejects parameter declarations while emitting prototypes, before call or return TODOs in those programs. An uncalled nullary function with return still reaches the return TODO. PROJECT: six test cases (case1-6: 3 core, 3 date) and extra date checks follow; 'start' describes the unchanged week 9 compiler, 'solution' the compiler with the date type.",
   "fixture_sha256": {
     "starting_point.mini": "4758ff62d39f4a8d1c826eab81ea8e0bac8d93deb6f73a8a1ca41438d54090c5",
     "acceptance.mini": "f0576fb20a73cbf49e8d6a2e2fa6faa6e365963ceeb7c2eb74f0c98553e81213",
@@ -11,12 +11,14 @@
     "wrong_arity.mini": "8af94b5734af3291257732b5e4d9d97bcd1fde0b0cf94b063645e82c9744343e",
     "uncalled_return.mini": "7628c4cae741c78d615eb57a13d1bf36152c32add215d1063100efd259c88f95",
     "parameterized_implicit.mini": "df2b7c8eb2f6ee94eed46beeb856d18981831cbcfa5d6e2e17c60a7f5cd477ae",
-    "case1_core_ordinary.mini": "36033f46765b5c8678d02b5dedf75fcfc5006c08a1f28a773181d1e46a1d8563",
+    "case1_core_ordinary.mini": "03086db53bbaedb242ba8f585a998ce3bed4b7e7bc6e39cf40f93cce74399b70",
     "case2_date_ordinary.mini": "7a9861eff6d58ae51ccb7655db270fe41cd10ea184d4c3f96b3c2f9f72d97da7",
-    "case3_leap_boundary.mini": "5a927729338511ef07ff9a2d9049324400de932070a741bd77d2d9df9506f81d",
-    "case4_year_boundary.mini": "f794d13387e7bc3c1d43701c48d8e2e90d3d975ef9a9e2e27f99d43e546e79c4",
-    "case5_invalid_date.mini": "26d09801e0b53d8e11bc08046492d60fae061f331407a785218f576c875b00ab",
-    "case6_add_two_dates.mini": "16f2fe1e59268703a9b08c9cfe09399f83aa28e54f4e92d43af311bfafb58df1",
+    "case3_core_boundary.mini": "3c55f04f5f1e3986be9a3fd589bf3de04db97af3f1628fefb346b01a624f8e40",
+    "case4_date_boundary.mini": "5a927729338511ef07ff9a2d9049324400de932070a741bd77d2d9df9506f81d",
+    "case5_core_error.mini": "7f163eaa8243269545fa0fd51011ca2b8d5c09e7d1b95796eccdfb92050762b2",
+    "case6_date_error.mini": "26d09801e0b53d8e11bc08046492d60fae061f331407a785218f576c875b00ab",
+    "extra_year_end.mini": "f794d13387e7bc3c1d43701c48d8e2e90d3d975ef9a9e2e27f99d43e546e79c4",
+    "extra_add_two_dates.mini": "16f2fe1e59268703a9b08c9cfe09399f83aa28e54f4e92d43af311bfafb58df1",
     "extra_out_of_range.mini": "90e17ee2e79eba4daaba6ce8febd0c8e4ab62ceabf2dbc6b7c5da47ffa628f3d"
   },
   "checks": [
@@ -257,12 +259,12 @@
       "command": "run",
       "start": {
         "exit": 0,
-        "stdout": "1\n2\n6\n24\n120\n",
+        "stdout": "fail\npass\npass\n",
         "stderr": ""
       },
       "solution": {
         "exit": 0,
-        "stdout": "1\n2\n6\n24\n120\n",
+        "stdout": "fail\npass\npass\n",
         "stderr": ""
       }
     },
@@ -304,8 +306,23 @@
       }
     },
     {
-      "id": "case3-leap-boundary-run",
-      "file": "case3_leap_boundary.mini",
+      "id": "case3-core-boundary-run",
+      "file": "case3_core_boundary.mini",
+      "command": "run",
+      "start": {
+        "exit": 0,
+        "stdout": "done\n",
+        "stderr": ""
+      },
+      "solution": {
+        "exit": 0,
+        "stdout": "done\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "case4-date-boundary-run",
+      "file": "case4_date_boundary.mini",
       "command": "run",
       "start": {
         "exit": 1,
@@ -321,25 +338,27 @@
       }
     },
     {
-      "id": "case4-year-boundary-run",
-      "file": "case4_year_boundary.mini",
-      "command": "run",
+      "id": "case5-core-error-check",
+      "file": "case5_core_error.mini",
+      "command": "check",
       "start": {
         "exit": 1,
         "stdout": "",
         "stderr_contains": [
-          ":2:13: lex: unexpected character '@'"
+          ":3:9: resolve: unknown variable 'totl'"
         ]
       },
       "solution": {
-        "exit": 0,
-        "stdout": "2024-12-31\n2025-01-01\n2025-01-02\n",
-        "stderr": ""
+        "exit": 1,
+        "stdout": "",
+        "stderr_contains": [
+          ":3:9: resolve: unknown variable 'totl'"
+        ]
       }
     },
     {
-      "id": "case5-invalid-date-check",
-      "file": "case5_invalid_date.mini",
+      "id": "case6-date-error-check",
+      "file": "case6_date_error.mini",
       "command": "check",
       "start": {
         "exit": 1,
@@ -357,8 +376,25 @@
       }
     },
     {
-      "id": "case6-add-two-dates-check",
-      "file": "case6_add_two_dates.mini",
+      "id": "extra-year-end-run",
+      "file": "extra_year_end.mini",
+      "command": "run",
+      "start": {
+        "exit": 1,
+        "stdout": "",
+        "stderr_contains": [
+          ":2:13: lex: unexpected character '@'"
+        ]
+      },
+      "solution": {
+        "exit": 0,
+        "stdout": "2024-12-31\n2025-01-01\n2025-01-02\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "extra-add-two-dates-check",
+      "file": "extra_add_two_dates.mini",
       "command": "check",
       "start": {
         "exit": 1,
@@ -374,8 +410,8 @@
       }
     },
     {
-      "id": "case6-add-two-dates-run",
-      "file": "case6_add_two_dates.mini",
+      "id": "extra-add-two-dates-run",
+      "file": "extra_add_two_dates.mini",
       "command": "run",
       "start": {
         "exit": 1,

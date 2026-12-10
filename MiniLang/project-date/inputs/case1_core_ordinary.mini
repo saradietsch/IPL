@@ -1,10 +1,13 @@
-fun factorial(n) {
-  if (n <= 1) { return 1; }
-  return n * factorial(n - 1);
+fun grade(score) {
+  if (score >= 50) {
+    return "pass";
+  } else {
+    return "fail";
+  }
 }
 
 fun main() {
-  for (var i = 1; i <= 5; i = i + 1) {
-    print factorial(i);
+  for (var score = 30; score <= 70; score = score + 20) {
+    print grade(score);
   }
 }

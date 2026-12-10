@@ -17,11 +17,13 @@ PASS parameterized-signature-and-call
 PASS case1-core-ordinary-run
 PASS case2-date-ordinary-ast
 PASS case2-date-ordinary-run
-PASS case3-leap-boundary-run
-PASS case4-year-boundary-run
-PASS case5-invalid-date-check
-PASS case6-add-two-dates-check
-PASS case6-add-two-dates-run
+PASS case3-core-boundary-run
+PASS case4-date-boundary-run
+PASS case5-core-error-check
+PASS case6-date-error-check
+PASS extra-year-end-run
+PASS extra-add-two-dates-check
+PASS extra-add-two-dates-run
 PASS extra-date-out-of-range-run
-PASS: 23/23 checks match the solution contract.
+PASS: 25/25 checks match the solution contract.
 Use these results to check your work, then try an example of your own and explain its output.
